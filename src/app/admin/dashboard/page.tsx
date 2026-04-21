@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from 'react';
@@ -8,14 +7,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus, Edit, Trash2, Package, Clock, IndianRupee, Eye, EyeOff, Search, Info, TrendingUp } from 'lucide-react';
+import { Plus, Edit, Trash2, Package, Clock, IndianRupee, Eye, EyeOff, Search, Info, TrendingUp, Users, ClipboardList } from 'lucide-react';
 import { AiSpecAssistant } from '@/components/dashboard/AiSpecAssistant';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Progress } from '@/components/ui/progress';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export default function AdminDashboard() {
   const { items, orders, addItem, updateItem, deleteItem, currentUser } = usePlatformStore();
@@ -38,30 +37,35 @@ export default function AdminDashboard() {
     return <div className="p-20 text-center">Unauthorized. Please login as Admin.</div>;
   }
 
-  const handleAddItem = () => {
-    addItem({
-      ...newItem,
-      createdBy: currentUser.id
-    });
-    setIsOpen(false);
-    setNewItem({
-      itemName: '',
-      totalQuantity: 0,
-      qualitySpecs: '',
-      completionTimeDays: 7,
-      pricePerUnit: 0,
-      isActive: true,
-      visibleToMSEs: []
-    });
-    toast({ title: "Item Added", description: "Successfully listed a new bid item for MSE aggregation." });
+  const handleAddItem = async () => {
+    try {
+      await addItem({
+        ...newItem,
+        createdBy: currentUser.id
+      });
+      setIsOpen(false);
+      setNewItem({
+        itemName: '',
+        totalQuantity: 0,
+        qualitySpecs: '',
+        completionTimeDays: 7,
+        pricePerUnit: 0,
+        isActive: true,
+        visibleToMSEs: []
+      });
+      toast({ title: "Item Added", description: "Successfully listed a new bid item for MSE aggregation." });
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Error", description: err.message });
+    }
   };
 
   const filteredItems = items.filter(it => it.itemName.toLowerCase().includes(searchTerm.toLowerCase()));
 
-  const getItemHoldStats = (itemId: string) => {
+  const getItemCommitment = (itemId: string) => {
     const itemOrders = orders.filter(o => o.itemId === itemId && o.status !== 'rejected');
     const totalCommitted = itemOrders.reduce((sum, o) => sum + o.quantity, 0);
-    return totalCommitted;
+    const activePartners = new Set(itemOrders.map(o => o.mseId)).size;
+    return { totalCommitted, activePartners };
   };
 
   return (
@@ -72,7 +76,7 @@ export default function AdminDashboard() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-10">
           <div>
             <h1 className="text-4xl font-headline font-black tracking-tight mb-2">Tender Management</h1>
-            <p className="text-muted-foreground font-medium text-lg italic">Distribute high-volume GeM orders to MSE partners.</p>
+            <p className="text-muted-foreground font-medium text-lg italic">Distribute won GeM orders to MSE partners.</p>
           </div>
           
           <div className="flex gap-4 w-full md:w-auto">
@@ -106,18 +110,18 @@ export default function AdminDashboard() {
                     </div>
                     <div className="space-y-2">
                       <Label>Total Quantity Won</Label>
-                      <Input type="number" value={newItem.totalQuantity} onChange={e => setNewItem({...newItem, totalQuantity: parseInt(e.target.value)})} />
+                      <Input type="number" value={newItem.totalQuantity} onChange={e => setNewItem({...newItem, totalQuantity: parseInt(e.target.value) || 0})} />
                     </div>
                   </div>
                   
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label>Price per Unit (₹)</Label>
-                      <Input type="number" value={newItem.pricePerUnit} onChange={e => setNewItem({...newItem, pricePerUnit: parseInt(e.target.value)})} />
+                      <Input type="number" value={newItem.pricePerUnit} onChange={e => setNewItem({...newItem, pricePerUnit: parseInt(e.target.value) || 0})} />
                     </div>
                     <div className="space-y-2">
                       <Label>Completion Timeline (Days)</Label>
-                      <Input type="number" value={newItem.completionTimeDays} onChange={e => setNewItem({...newItem, completionTimeDays: parseInt(e.target.value)})} />
+                      <Input type="number" value={newItem.completionTimeDays} onChange={e => setNewItem({...newItem, completionTimeDays: parseInt(e.target.value) || 7})} />
                     </div>
                   </div>
 
@@ -138,10 +142,81 @@ export default function AdminDashboard() {
           </div>
         </div>
 
+        {/* Commitment Summary Section */}
+        <section className="mb-12">
+          <h2 className="text-xl font-headline font-bold mb-6 flex items-center gap-2">
+            <ClipboardList className="w-5 h-5 text-accent" /> Active Commitment Summary
+          </h2>
+          <div className="grid md:grid-cols-2 gap-6">
+            <Card className="bg-card border-none shadow-xl">
+              <CardHeader>
+                <CardTitle className="text-sm font-bold uppercase text-muted-foreground flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-accent" /> Capacity Distribution
+                </CardTitle>
+                <CardDescription>How much of your total won inventory is claimed by MSEs.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {items.slice(0, 3).map(item => {
+                    const { totalCommitted } = getItemCommitment(item.id);
+                    const percent = (totalCommitted / item.totalQuantity) * 100;
+                    return (
+                      <div key={item.id} className="space-y-1.5">
+                        <div className="flex justify-between text-xs font-bold">
+                          <span className="truncate max-w-[200px]">{item.itemName}</span>
+                          <span className="text-primary">{totalCommitted} / {item.totalQuantity} Units ({percent.toFixed(0)}%)</span>
+                        </div>
+                        <Progress value={percent} className="h-2 bg-secondary" />
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-card border-none shadow-xl">
+              <CardHeader>
+                <CardTitle className="text-sm font-bold uppercase text-muted-foreground flex items-center gap-2">
+                  <Users className="w-4 h-4 text-primary" /> Active Partner Claims
+                </CardTitle>
+                <CardDescription>Recent MSE claims waiting for your processing.</CardDescription>
+              </CardHeader>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/30">
+                      <TableHead className="text-[10px] font-black uppercase">MSE Partner</TableHead>
+                      <TableHead className="text-[10px] font-black uppercase">Item</TableHead>
+                      <TableHead className="text-[10px] font-black uppercase text-right">Qty</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {orders.filter(o => o.status === 'pending').slice(0, 3).map(order => (
+                      <TableRow key={order.id}>
+                        <TableCell className="text-xs font-bold py-3">{order.mseName}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground py-3 truncate max-w-[100px]">{order.itemName}</TableCell>
+                        <TableCell className="text-xs font-black text-right py-3">{order.quantity}</TableCell>
+                      </TableRow>
+                    ))}
+                    {orders.filter(o => o.status === 'pending').length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={3} className="text-center py-6 text-xs text-muted-foreground italic">
+                          No pending claims at the moment.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+
+        {/* Main Grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredItems.map(item => {
-            const committed = getItemHoldStats(item.id);
-            const committedPercent = (committed / item.totalQuantity) * 100;
+            const { totalCommitted, activePartners } = getItemCommitment(item.id);
+            const committedPercent = (totalCommitted / item.totalQuantity) * 100;
 
             return (
               <Card key={item.id} className="group overflow-hidden border border-border bg-card shadow-xl hover:shadow-2xl transition-all duration-300">
@@ -173,14 +248,17 @@ export default function AdminDashboard() {
                        <p className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
                          <TrendingUp className="w-3 h-3 text-accent" /> Committed Volume
                        </p>
-                       <span className="text-xs font-bold text-primary">{committed} / {item.totalQuantity} Units</span>
+                       <span className="text-xs font-bold text-primary">{totalCommitted} / {item.totalQuantity} Units</span>
                     </div>
                     <Progress value={committedPercent} className="h-2 bg-secondary" />
+                    <p className="text-[10px] text-muted-foreground font-medium italic">
+                      Claimed by {activePartners} unique partner{activePartners !== 1 ? 's' : ''}
+                    </p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="bg-secondary/30 p-3 rounded-xl border border-border/50">
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">In Stock</p>
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">Available</p>
                       <div className="flex items-center gap-1.5 font-black text-lg">
                         <Package className="w-4 h-4 text-accent" />
                         {item.remainingQuantity}
