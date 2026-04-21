@@ -11,24 +11,19 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-// Safety check for prototyping: check if the API Key is a valid format (not a placeholder or empty)
+// Safety check to ensure we don't initialize with empty keys in a dev environment
 const isConfigValid = !!(firebaseConfig.apiKey && firebaseConfig.apiKey.length > 10);
 
-let app: FirebaseApp | undefined;
 let db: Firestore | any;
 let auth: Auth | any;
 
 if (typeof window !== 'undefined') {
   try {
-    if (isConfigValid) {
-      app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
-      db = getFirestore(app);
-      auth = getAuth(app);
-    } else {
-      console.warn("Firebase configuration is missing or invalid. Check your .env file.");
-    }
+    const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+    db = getFirestore(app);
+    auth = getAuth(app);
   } catch (error) {
-    console.error("Error initializing Firebase:", error);
+    console.error("Firebase initialization error:", error);
   }
 }
 

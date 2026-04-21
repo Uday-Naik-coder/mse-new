@@ -7,8 +7,8 @@ A professional platform for aggregating Micro & Small Enterprise (MSE) productio
 1. **Prerequisites**: Ensure you have Node.js 18+ installed.
 2. **Environment Variables**:
    - Create a `.env` file in the root directory.
-   - Follow the template in `.env` and fill in your Firebase credentials.
-   - You can get these from the [Firebase Console](https://console.firebase.google.com/) > Project Settings > General > Your Apps.
+   - Add your Firebase credentials (API Key, Project ID, etc.) as `NEXT_PUBLIC_FIREBASE_*`.
+   - Add `GOOGLE_GENAI_API_KEY` for the AI Specification Assistant.
 3. **Install Dependencies**:
    ```bash
    npm install
