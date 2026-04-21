@@ -3,6 +3,7 @@ export type UserRole = 'admin' | 'mse';
 export interface User {
   id: string;
   email: string;
+  password?: string;
   role: UserRole;
   businessName?: string;
   gstNumber?: string;

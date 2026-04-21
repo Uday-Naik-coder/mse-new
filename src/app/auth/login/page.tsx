@@ -21,8 +21,7 @@ export default function LoginPage() {
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // In this mock, password is "password"
-    const user = users.find(u => u.email === email);
+    const user = users.find(u => u.email === email && (u.password === password || (!u.password && password === 'password')));
     
     if (user) {
       login(user);
@@ -47,11 +46,11 @@ export default function LoginPage() {
         <Card className="w-full max-w-md shadow-2xl border-primary/10">
           <CardHeader className="text-center space-y-1">
             <div className="mx-auto bg-primary w-12 h-12 rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 mb-4">
-              <Briefcase className="text-white w-6 h-6" />
+              <Briefcase className="text-primary-foreground w-6 h-6" />
             </div>
             <CardTitle className="text-3xl font-headline font-bold">Welcome Back</CardTitle>
             <CardDescription className="text-muted-foreground font-medium">
-              Access your QuantumLink partner dashboard
+              Access your MSE Aggregator dashboard
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -96,8 +95,8 @@ export default function LoginPage() {
             </p>
             <div className="bg-muted/50 p-4 rounded-xl text-xs text-left space-y-2 border">
               <p className="font-bold text-muted-foreground">Demo Credentials:</p>
-              <p>Admin: <code className="bg-white px-1">admin@quantumlink.com</code></p>
-              <p>MSE: <code className="bg-white px-1">mse@startup.in</code></p>
+              <p>Admin: <code className="bg-background px-1 rounded">admin@quantumlink.com</code></p>
+              <p>MSE: <code className="bg-background px-1 rounded">mse@startup.in</code> (Pass: password)</p>
             </div>
           </CardFooter>
         </Card>

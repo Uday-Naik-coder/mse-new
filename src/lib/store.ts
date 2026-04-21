@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { User, Item, Order, UserRole, OrderStatus } from './types';
 
-const STORAGE_KEY = 'quantumlink_data';
+const STORAGE_KEY = 'mse_aggregator_data';
 
 interface PlatformData {
   users: User[];
@@ -13,8 +13,8 @@ interface PlatformData {
 
 const DEFAULT_DATA: PlatformData = {
   users: [
-    { id: 'admin1', email: 'admin@quantumlink.com', role: 'admin' },
-    { id: 'mse1', email: 'mse@startup.in', role: 'mse', businessName: 'TechFabricators MSE', gstNumber: '22AAAAA0000A1Z5' }
+    { id: 'admin1', email: 'admin@quantumlink.com', password: 'password', role: 'admin' },
+    { id: 'mse1', email: 'mse@startup.in', password: 'password', role: 'mse', businessName: 'TechFabricators MSE', gstNumber: '22AAAAA0000A1Z5' }
   ],
   items: [
     {
@@ -60,12 +60,11 @@ export function usePlatformStore() {
       setData(JSON.parse(saved));
     }
     
-    const savedUser = localStorage.getItem('quantumlink_user');
+    const savedUser = localStorage.getItem('mse_aggregator_user');
     if (savedUser) {
       setCurrentUser(JSON.parse(savedUser));
     }
 
-    // "Socket.IO" simulation: Listen for changes in other tabs
     const handleStorage = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY && e.newValue) {
         setData(JSON.parse(e.newValue));
@@ -82,12 +81,12 @@ export function usePlatformStore() {
 
   const login = useCallback((user: User) => {
     setCurrentUser(user);
-    localStorage.setItem('quantumlink_user', JSON.stringify(user));
+    localStorage.setItem('mse_aggregator_user', JSON.stringify(user));
   }, []);
 
   const logout = useCallback(() => {
     setCurrentUser(null);
-    localStorage.removeItem('quantumlink_user');
+    localStorage.removeItem('mse_aggregator_user');
   }, []);
 
   const register = useCallback((user: User) => {
@@ -111,10 +110,7 @@ export function usePlatformStore() {
   const updateItem = useCallback((id: string, updates: Partial<Item>) => {
     const items = data.items.map(it => {
       if (it.id === id) {
-        const updated = { ...it, ...updates, updatedAt: new Date().toISOString() };
-        // If totalQuantity changed, we might need to adjust remainingQuantity logic, 
-        // but typically remainingQuantity is managed by orders.
-        return updated;
+        return { ...it, ...updates, updatedAt: new Date().toISOString() };
       }
       return it;
     });
@@ -180,7 +176,6 @@ export function usePlatformStore() {
 
     let newItems = [...data.items];
     if (status === 'rejected') {
-      // Return quantity to stock
       newItems = data.items.map(it => 
         it.id === order.itemId ? { ...it, remainingQuantity: it.remainingQuantity + order.quantity } : it
       );

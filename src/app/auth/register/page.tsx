@@ -8,12 +8,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { usePlatformStore } from '@/lib/store';
 import { useRouter } from 'next/navigation';
-import { Factory, Mail, Building, FileText, ArrowRight } from 'lucide-react';
+import { Factory, Mail, Building, FileText, Lock, ArrowRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
     email: '',
+    password: '',
     businessName: '',
     gstNumber: ''
   });
@@ -27,6 +28,7 @@ export default function RegisterPage() {
     register({
       id: Math.random().toString(36).substr(2, 9),
       email: formData.email,
+      password: formData.password,
       role: 'mse',
       businessName: formData.businessName,
       gstNumber: formData.gstNumber
@@ -34,7 +36,7 @@ export default function RegisterPage() {
 
     toast({
       title: "Account Created",
-      description: "Welcome to QuantumLink! You can now browse bids.",
+      description: "Welcome to MSE Aggregator! You can now browse bids.",
     });
     router.push('/mse/marketplace');
   };
@@ -51,7 +53,7 @@ export default function RegisterPage() {
             </div>
             <CardTitle className="text-3xl font-headline font-bold">MSE Registration</CardTitle>
             <CardDescription className="text-muted-foreground font-medium">
-              Join the QuantumLink partner network
+              Join the MSE Aggregator partner network
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -81,6 +83,21 @@ export default function RegisterPage() {
                     className="pl-10 h-11"
                     value={formData.email}
                     onChange={(e) => setFormData({...formData, email: e.target.value})}
+                    required 
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="password">Login Password</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    id="password" 
+                    type="password"
+                    placeholder="••••••••" 
+                    className="pl-10 h-11"
+                    value={formData.password}
+                    onChange={(e) => setFormData({...formData, password: e.target.value})}
                     required 
                   />
                 </div>

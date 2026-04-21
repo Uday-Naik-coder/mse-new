@@ -16,13 +16,13 @@ export function Navbar() {
   };
 
   return (
-    <nav className="border-b bg-white/80 backdrop-blur-md sticky top-0 z-50">
+    <nav className="border-b bg-background/80 backdrop-blur-md sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
           <div className="bg-primary p-1.5 rounded-lg shadow-lg shadow-primary/20">
-            <Briefcase className="w-5 h-5 text-white" />
+            <Briefcase className="w-5 h-5 text-primary-foreground" />
           </div>
-          <span className="font-headline text-xl tracking-tight font-bold">Quantum<span className="text-primary">Link</span></span>
+          <span className="font-headline text-xl tracking-tight font-bold">MSE<span className="text-primary"> Aggregator</span></span>
         </Link>
 
         <div className="flex items-center gap-6">

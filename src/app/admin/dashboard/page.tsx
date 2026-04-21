@@ -9,12 +9,14 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus, Edit, Trash2, Package, Clock, IndianRupee, Eye, EyeOff, Search } from 'lucide-react';
+import { Plus, Edit, Trash2, Package, Clock, IndianRupee, Eye, EyeOff, Search, Info } from 'lucide-react';
 import { AiSpecAssistant } from '@/components/dashboard/AiSpecAssistant';
 import { useToast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 export default function AdminDashboard() {
-  const { items, addItem, updateItem, deleteItem, currentUser } = usePlatformStore();
+  const { items, orders, addItem, updateItem, deleteItem, currentUser } = usePlatformStore();
   const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
 
@@ -53,6 +55,12 @@ export default function AdminDashboard() {
   };
 
   const filteredItems = items.filter(it => it.itemName.toLowerCase().includes(searchTerm.toLowerCase()));
+
+  const getItemHoldStats = (itemId: string) => {
+    const itemOrders = orders.filter(o => o.itemId === itemId && o.status !== 'rejected');
+    const totalCommitted = itemOrders.reduce((sum, o) => sum + o.quantity, 0);
+    return totalCommitted;
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -129,69 +137,83 @@ export default function AdminDashboard() {
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredItems.map(item => (
-            <Card key={item.id} className="group overflow-hidden border-none shadow-xl hover:shadow-2xl transition-all duration-300">
-              <div className="h-2 bg-primary w-full" />
-              <CardHeader className="pb-2">
-                <div className="flex justify-between items-start mb-2">
-                  <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${item.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                    {item.isActive ? 'Active' : 'Draft'}
-                  </span>
-                  <div className="flex gap-2">
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary">
-                      <Edit className="w-4 h-4" />
-                    </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      onClick={() => deleteItem(item.id)}
-                      className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-                <CardTitle className="text-xl font-headline group-hover:text-primary transition-colors">{item.itemName}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="bg-secondary/50 p-3 rounded-xl">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">Stock</p>
-                    <div className="flex items-center gap-1.5 font-black text-lg">
-                      <Package className="w-4 h-4 text-primary" />
-                      {item.remainingQuantity} / {item.totalQuantity}
+          {filteredItems.map(item => {
+            const committed = getItemHoldStats(item.id);
+            return (
+              <Card key={item.id} className="group overflow-hidden border border-border bg-card shadow-xl hover:shadow-2xl transition-all duration-300">
+                <div className="h-1.5 bg-primary w-full" />
+                <CardHeader className="pb-2">
+                  <div className="flex justify-between items-start mb-2">
+                    <Badge variant={item.isActive ? "default" : "secondary"}>
+                      {item.isActive ? 'Active' : 'Draft'}
+                    </Badge>
+                    <div className="flex gap-2">
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary">
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={() => deleteItem(item.id)}
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
                   </div>
-                  <div className="bg-secondary/50 p-3 rounded-xl">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">Unit Price</p>
-                    <div className="flex items-center gap-1.5 font-black text-lg">
-                      <IndianRupee className="w-4 h-4 text-primary" />
-                      ₹{item.pricePerUnit}
+                  <CardTitle className="text-xl font-headline group-hover:text-primary transition-colors">{item.itemName}</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="bg-secondary/50 p-3 rounded-xl">
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">Available to Claim</p>
+                      <div className="flex items-center gap-1.5 font-black text-lg">
+                        <Package className="w-4 h-4 text-primary" />
+                        {item.remainingQuantity}
+                      </div>
+                    </div>
+                    <div className="bg-secondary/50 p-3 rounded-xl border border-primary/20">
+                      <div className="flex justify-between items-start mb-1">
+                        <p className="text-[10px] font-bold text-primary uppercase">Committed</p>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Info className="w-3 h-3 text-muted-foreground cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p className="text-xs">Quantity currently held by MSEs (Pending + Approved orders)</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+                      <div className="flex items-center gap-1.5 font-black text-lg text-primary">
+                        {committed} / {item.totalQuantity}
+                      </div>
                     </div>
                   </div>
-                </div>
-                
-                <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
-                  <Clock className="w-4 h-4" /> Deliver within {item.completionTimeDays} days
-                </div>
-                
-                <div className="text-xs text-muted-foreground line-clamp-2 bg-muted/30 p-2 rounded-lg border border-dashed italic">
-                  "{item.qualitySpecs}"
-                </div>
-              </CardContent>
-              <CardFooter className="pt-0">
-                <Button 
-                  variant={item.isActive ? "outline" : "default"} 
-                  className="w-full text-xs font-bold"
-                  onClick={() => updateItem(item.id, { isActive: !item.isActive })}
-                >
-                  {item.isActive ? <><EyeOff className="w-3 h-3 mr-2" /> Hide from MSEs</> : <><Eye className="w-3 h-3 mr-2" /> Publish to MSEs</>}
-                </Button>
-              </CardFooter>
-            </Card>
-          ))}
+                  
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
+                    <IndianRupee className="w-4 h-4" /> ₹{item.pricePerUnit} per unit
+                  </div>
+
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
+                    <Clock className="w-4 h-4" /> {item.completionTimeDays} days delivery window
+                  </div>
+                </CardContent>
+                <CardFooter className="pt-0">
+                  <Button 
+                    variant={item.isActive ? "outline" : "default"} 
+                    className="w-full text-xs font-bold"
+                    onClick={() => updateItem(item.id, { isActive: !item.isActive })}
+                  >
+                    {item.isActive ? <><EyeOff className="w-3 h-3 mr-2" /> Hide from MSEs</> : <><Eye className="w-3 h-3 mr-2" /> Publish to MSEs</>}
+                  </Button>
+                </CardFooter>
+              </Card>
+            );
+          })}
           {filteredItems.length === 0 && (
-            <div className="col-span-full py-20 text-center border-2 border-dashed rounded-3xl">
+            <div className="col-span-full py-20 text-center border-2 border-dashed rounded-3xl border-border">
               <Package className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-20" />
               <p className="text-muted-foreground font-medium">No bid items listed yet.</p>
             </div>
