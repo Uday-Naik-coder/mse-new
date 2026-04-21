@@ -9,15 +9,16 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus, Edit, Trash2, Package, Clock, IndianRupee, Eye, EyeOff, Search, Info, TrendingUp, Users, ClipboardList } from 'lucide-react';
+import { Plus, Edit, Trash2, Package, Clock, Search, TrendingUp, Users, ClipboardList, Building2, ShieldCheck } from 'lucide-react';
 import { AiSpecAssistant } from '@/components/dashboard/AiSpecAssistant';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function AdminDashboard() {
-  const { items, orders, addItem, updateItem, deleteItem, currentUser } = usePlatformStore();
+  const { items, orders, users, addItem, updateItem, deleteItem, currentUser } = usePlatformStore();
   const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
 
@@ -60,6 +61,7 @@ export default function AdminDashboard() {
   };
 
   const filteredItems = items.filter(it => it.itemName.toLowerCase().includes(searchTerm.toLowerCase()));
+  const msePartners = users.filter(u => u.role === 'mse');
 
   const getItemCommitment = (itemId: string) => {
     const itemOrders = orders.filter(o => o.itemId === itemId && o.status !== 'rejected');
@@ -75,8 +77,8 @@ export default function AdminDashboard() {
       <main className="max-w-7xl mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-10">
           <div>
-            <h1 className="text-4xl font-headline font-black tracking-tight mb-2">Tender Management</h1>
-            <p className="text-muted-foreground font-medium text-lg italic">Distribute won GeM orders to MSE partners.</p>
+            <h1 className="text-4xl font-headline font-black tracking-tight mb-2">Admin Control Center</h1>
+            <p className="text-muted-foreground font-medium text-lg italic">Oversee tenders and manage your MSE network.</p>
           </div>
           
           <div className="flex gap-4 w-full md:w-auto">
@@ -142,66 +144,191 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Commitment Summary Section */}
-        <section className="mb-12">
-          <h2 className="text-xl font-headline font-bold mb-6 flex items-center gap-2">
-            <ClipboardList className="w-5 h-5 text-accent" /> Active Commitment Summary
-          </h2>
-          <div className="grid md:grid-cols-2 gap-6">
-            <Card className="bg-card border-none shadow-xl">
-              <CardHeader>
-                <CardTitle className="text-sm font-bold uppercase text-muted-foreground flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-accent" /> Capacity Distribution
-                </CardTitle>
-                <CardDescription>How much of your total won inventory is claimed by MSEs.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {items.slice(0, 3).map(item => {
-                    const { totalCommitted } = getItemCommitment(item.id);
-                    const percent = (totalCommitted / item.totalQuantity) * 100;
-                    return (
-                      <div key={item.id} className="space-y-1.5">
-                        <div className="flex justify-between text-xs font-bold">
-                          <span className="truncate max-w-[200px]">{item.itemName}</span>
-                          <span className="text-primary">{totalCommitted} / {item.totalQuantity} Units ({percent.toFixed(0)}%)</span>
-                        </div>
-                        <Progress value={percent} className="h-2 bg-secondary" />
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
+        <Tabs defaultValue="tenders" className="space-y-8">
+          <TabsList className="bg-muted/50 p-1">
+            <TabsTrigger value="tenders" className="font-bold">Active Tenders</TabsTrigger>
+            <TabsTrigger value="partners" className="font-bold">Partner Directory</TabsTrigger>
+          </TabsList>
 
-            <Card className="bg-card border-none shadow-xl">
+          <TabsContent value="tenders" className="space-y-12">
+            {/* Commitment Summary Section */}
+            <section>
+              <h2 className="text-xl font-headline font-bold mb-6 flex items-center gap-2 text-accent">
+                <ClipboardList className="w-5 h-5" /> Active Commitment Summary
+              </h2>
+              <div className="grid md:grid-cols-2 gap-6">
+                <Card className="bg-card border-none shadow-xl">
+                  <CardHeader>
+                    <CardTitle className="text-sm font-bold uppercase text-muted-foreground flex items-center gap-2">
+                      <TrendingUp className="w-4 h-4 text-accent" /> Capacity Distribution
+                    </CardTitle>
+                    <CardDescription>Percentage of inventory claimed by partners.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {items.slice(0, 3).map(item => {
+                        const { totalCommitted } = getItemCommitment(item.id);
+                        const percent = (totalCommitted / item.totalQuantity) * 100;
+                        return (
+                          <div key={item.id} className="space-y-1.5">
+                            <div className="flex justify-between text-xs font-bold">
+                              <span className="truncate max-w-[200px]">{item.itemName}</span>
+                              <span className="text-primary">{totalCommitted} / {item.totalQuantity} Units ({percent.toFixed(0)}%)</span>
+                            </div>
+                            <Progress value={percent} className="h-2 bg-secondary" />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-card border-none shadow-xl">
+                  <CardHeader>
+                    <CardTitle className="text-sm font-bold uppercase text-muted-foreground flex items-center gap-2">
+                      <Users className="w-4 h-4 text-primary" /> Recent Claims
+                    </CardTitle>
+                    <CardDescription>Waiting for your processing.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/30">
+                          <TableHead className="text-[10px] font-black uppercase">Partner</TableHead>
+                          <TableHead className="text-[10px] font-black uppercase">Item</TableHead>
+                          <TableHead className="text-[10px] font-black uppercase text-right">Qty</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {orders.filter(o => o.status === 'pending').slice(0, 3).map(order => (
+                          <TableRow key={order.id}>
+                            <TableCell className="text-xs font-bold py-3">{order.mseName}</TableCell>
+                            <TableCell className="text-xs text-muted-foreground py-3 truncate max-w-[100px]">{order.itemName}</TableCell>
+                            <TableCell className="text-xs font-black text-right py-3">{order.quantity}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              </div>
+            </section>
+
+            {/* Main Grid */}
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {filteredItems.map(item => {
+                const { totalCommitted, activePartners } = getItemCommitment(item.id);
+                const committedPercent = (totalCommitted / item.totalQuantity) * 100;
+
+                return (
+                  <Card key={item.id} className="group overflow-hidden border border-border bg-card shadow-xl hover:shadow-2xl transition-all duration-300">
+                    <div className="h-1.5 bg-primary w-full" />
+                    <CardHeader className="pb-4">
+                      <div className="flex justify-between items-start mb-2">
+                        <Badge variant={item.isActive ? "default" : "secondary"} className="font-bold">
+                          {item.isActive ? 'Active' : 'Draft'}
+                        </Badge>
+                        <div className="flex gap-1">
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary">
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => deleteItem(item.id)}
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                      <CardTitle className="text-xl font-headline group-hover:text-primary transition-colors">{item.itemName}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-end">
+                          <p className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
+                            <TrendingUp className="w-3 h-3 text-accent" /> Committed Volume
+                          </p>
+                          <span className="text-xs font-bold text-primary">{totalCommitted} / {item.totalQuantity} Units</span>
+                        </div>
+                        <Progress value={committedPercent} className="h-2 bg-secondary" />
+                        <p className="text-[10px] text-muted-foreground font-medium italic">
+                          Claimed by {activePartners} unique partner{activePartners !== 1 ? 's' : ''}
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="bg-secondary/30 p-3 rounded-xl border border-border/50">
+                          <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">Available</p>
+                          <div className="flex items-center gap-1.5 font-black text-lg">
+                            <Package className="w-4 h-4 text-accent" />
+                            {item.remainingQuantity}
+                          </div>
+                        </div>
+                        <div className="bg-primary/5 p-3 rounded-xl border border-primary/10">
+                          <p className="text-[10px] font-bold text-primary uppercase mb-1">Unit Price</p>
+                          <div className="flex items-center gap-1.5 font-black text-lg text-primary">
+                            ₹{item.pricePerUnit}
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                    <CardFooter className="pt-0 pb-6">
+                      <Button 
+                        variant={item.isActive ? "outline" : "default"} 
+                        className="w-full text-xs font-bold h-10"
+                        onClick={() => updateItem(item.id, { isActive: !item.isActive })}
+                      >
+                        {item.isActive ? 'Unpublish' : 'Publish Now'}
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                );
+              })}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="partners">
+            <Card className="border-none shadow-xl bg-card">
               <CardHeader>
-                <CardTitle className="text-sm font-bold uppercase text-muted-foreground flex items-center gap-2">
-                  <Users className="w-4 h-4 text-primary" /> Active Partner Claims
+                <CardTitle className="flex items-center gap-2">
+                  <Building2 className="w-6 h-6 text-primary" />
+                  Registered MSE Partners
                 </CardTitle>
-                <CardDescription>Recent MSE claims waiting for your processing.</CardDescription>
+                <CardDescription>Verify and manage all micro & small enterprises in your network.</CardDescription>
               </CardHeader>
               <CardContent className="p-0">
                 <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/30">
-                      <TableHead className="text-[10px] font-black uppercase">MSE Partner</TableHead>
-                      <TableHead className="text-[10px] font-black uppercase">Item</TableHead>
-                      <TableHead className="text-[10px] font-black uppercase text-right">Qty</TableHead>
+                  <TableHeader className="bg-muted/50">
+                    <TableRow>
+                      <TableHead className="font-bold">Business Name</TableHead>
+                      <TableHead className="font-bold">Email Address</TableHead>
+                      <TableHead className="font-bold">GST Number</TableHead>
+                      <TableHead className="font-bold">Status</TableHead>
+                      <TableHead className="font-bold text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {orders.filter(o => o.status === 'pending').slice(0, 3).map(order => (
-                      <TableRow key={order.id}>
-                        <TableCell className="text-xs font-bold py-3">{order.mseName}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground py-3 truncate max-w-[100px]">{order.itemName}</TableCell>
-                        <TableCell className="text-xs font-black text-right py-3">{order.quantity}</TableCell>
+                    {msePartners.map(mse => (
+                      <TableRow key={mse.id} className="hover:bg-muted/20">
+                        <TableCell className="font-bold">{mse.businessName || 'N/A'}</TableCell>
+                        <TableCell className="text-muted-foreground">{mse.email}</TableCell>
+                        <TableCell className="font-mono text-xs">{mse.gstNumber || 'N/A'}</TableCell>
+                        <TableCell>
+                          <Badge className="bg-green-500/10 text-green-500 border-none">
+                            <ShieldCheck className="w-3 h-3 mr-1" /> Verified
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="ghost" size="sm" className="font-bold text-primary">View Profile</Button>
+                        </TableCell>
                       </TableRow>
                     ))}
-                    {orders.filter(o => o.status === 'pending').length === 0 && (
+                    {msePartners.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={3} className="text-center py-6 text-xs text-muted-foreground italic">
-                          No pending claims at the moment.
+                        <TableCell colSpan={5} className="text-center py-20 text-muted-foreground italic">
+                          No partners registered yet.
                         </TableCell>
                       </TableRow>
                     )}
@@ -209,92 +336,8 @@ export default function AdminDashboard() {
                 </Table>
               </CardContent>
             </Card>
-          </div>
-        </section>
-
-        {/* Main Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredItems.map(item => {
-            const { totalCommitted, activePartners } = getItemCommitment(item.id);
-            const committedPercent = (totalCommitted / item.totalQuantity) * 100;
-
-            return (
-              <Card key={item.id} className="group overflow-hidden border border-border bg-card shadow-xl hover:shadow-2xl transition-all duration-300">
-                <div className="h-1.5 bg-primary w-full" />
-                <CardHeader className="pb-4">
-                  <div className="flex justify-between items-start mb-2">
-                    <Badge variant={item.isActive ? "default" : "secondary"} className="font-bold">
-                      {item.isActive ? 'Active' : 'Draft'}
-                    </Badge>
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary">
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        onClick={() => deleteItem(item.id)}
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                  <CardTitle className="text-xl font-headline group-hover:text-primary transition-colors">{item.itemName}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-end">
-                       <p className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
-                         <TrendingUp className="w-3 h-3 text-accent" /> Committed Volume
-                       </p>
-                       <span className="text-xs font-bold text-primary">{totalCommitted} / {item.totalQuantity} Units</span>
-                    </div>
-                    <Progress value={committedPercent} className="h-2 bg-secondary" />
-                    <p className="text-[10px] text-muted-foreground font-medium italic">
-                      Claimed by {activePartners} unique partner{activePartners !== 1 ? 's' : ''}
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-secondary/30 p-3 rounded-xl border border-border/50">
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">Available</p>
-                      <div className="flex items-center gap-1.5 font-black text-lg">
-                        <Package className="w-4 h-4 text-accent" />
-                        {item.remainingQuantity}
-                      </div>
-                    </div>
-                    <div className="bg-primary/5 p-3 rounded-xl border border-primary/10">
-                      <p className="text-[10px] font-bold text-primary uppercase mb-1">Unit Price</p>
-                      <div className="flex items-center gap-1.5 font-black text-lg text-primary">
-                        ₹{item.pricePerUnit}
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
-                    <Clock className="w-4 h-4 text-accent" /> Delivery in {item.completionTimeDays} days
-                  </div>
-                </CardContent>
-                <CardFooter className="pt-0 pb-6">
-                  <Button 
-                    variant={item.isActive ? "outline" : "default"} 
-                    className="w-full text-xs font-bold h-10"
-                    onClick={() => updateItem(item.id, { isActive: !item.isActive })}
-                  >
-                    {item.isActive ? <><EyeOff className="w-3 h-3 mr-2" /> Unpublish</> : <><Eye className="w-3 h-3 mr-2" /> Publish Now</>}
-                  </Button>
-                </CardFooter>
-              </Card>
-            );
-          })}
-          {filteredItems.length === 0 && (
-            <div className="col-span-full py-20 text-center border-2 border-dashed rounded-3xl border-border bg-card/50">
-              <Package className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-20" />
-              <p className="text-muted-foreground font-medium">No bid items found for your search.</p>
-            </div>
-          )}
-        </div>
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );
